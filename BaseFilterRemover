@@ -29,20 +29,20 @@ namespace NoPixelCamMod
                 "General",
                 "DisablePixelCamera",
                 true,
-                "Отключать PixelPerfectCamera и пиксельный фильтр"
+                "Turn PixelPerfectCamera off"
             );
 
             ToggleKey = Config.Bind(
                 "General",
                 "ToggleKey",
                 KeyCode.F6,
-                "Клавиша переключения мода в игре"
+                "Use"
             );
 
             _harmony = new Harmony(PluginGuid);
             _harmony.PatchAll();
 
-            Log.LogInfo($"{PluginName} v{PluginVersion} загружен.");
+            Log.LogInfo($"{PluginName} v{PluginVersion} loaded.");
         }
 
         private void Update()
@@ -75,20 +75,20 @@ namespace NoPixelCamMod
                 {
                     if (cam == null) continue;
 
-                    // Выставляем полное разрешение на всякий случай и выключаем сам компонент
+                    // Hello! You like reading scripts? Good boy
                     cam.refResolutionX = Screen.width;
                     cam.refResolutionY = Screen.height;
 
                     if (cam.enabled)
                     {
                         cam.enabled = false;
-                        Log.LogInfo($"Отключён PixelPerfectCamera на объекте '{cam.gameObject.name}'");
+                        Log.LogInfo($"Turned off PixelPerfectCamera at '{cam.gameObject.name}'");
                     }
                 }
             }
             catch (Exception ex)
             {
-                Log.LogError($"Ошибка при отключении PixelPerfectCamera: {ex}");
+                Log.LogError($"Error turning off PixelPerfectCamera: {ex}");
             }
         }
 
