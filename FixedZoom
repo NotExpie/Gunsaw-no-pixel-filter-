@@ -1,0 +1,101 @@
+using System;
+using BepInEx;
+using BepInEx.Configuration;
+using BepInEx.Logging;
+using HarmonyLib;
+using UnityEngine;
+using UnityEngine.Experimental.Rendering.Universal;
+
+namespace NoPixelCamMod
+{
+    [BepInPlugin(PluginGuid, PluginName, PluginVersion)]
+    public class Plugin : BaseUnityPlugin
+    {
+        public const string PluginGuid = "com.local.nopixelcam";
+        public const string PluginName = "No Pixel Cam";
+        public const string PluginVersion = "1.0.1";
+
+        internal static ManualLogSource Log;
+        internal static ConfigEntry<bool> DisablePixelCamera;
+        internal static ConfigEntry<KeyCode> ToggleKey;
+
+        private Harmony _harmony;
+
+        private void Awake()
+        {
+            Log = Logger;
+
+            DisablePixelCamera = Config.Bind(
+                "General",
+                "DisablePixelCamera",
+                true,
+                "Отключать PixelPerfectCamera и пиксельный фильтр"
+            );
+
+            ToggleKey = Config.Bind(
+                "General",
+                "ToggleKey",
+                KeyCode.F6,
+                "Клавиша переключения мода в игре (можно поставить KeyCode.None в конфиге, чтобы случайно не нажать)"
+            );
+
+            _harmony = new Harmony(PluginGuid);
+            _harmony.PatchAll();
+
+            Log.LogInfo($"{PluginName} v{PluginVersion} загружен.");
+        }
+
+        private void Update()
+        {
+            if (ToggleKey.Value != KeyCode.None && Input.GetKeyDown(ToggleKey.Value))
+            {
+                DisablePixelCamera.Value = !DisablePixelCamera.Value;
+                Log.LogInfo($"DisablePixelCamera = {DisablePixelCamera.Value}");
+                ApplyStateToAllCameras(DisablePixelCamera.Value);
+            }
+        }
+
+        internal static void ApplyStateToAllCameras(bool disableFilter)
+        {
+            try
+            {
+                var cameras = Resources.FindObjectsOfTypeAll<PixelPerfectCamera>();
+                foreach (var cam in cameras)
+                {
+                    if (cam == null) continue;
+
+                    // Меняем только enabled, не трогая refResolutionX/Y, чтобы не сбивать зум камеры
+                    bool targetEnabled = !disableFilter;
+                    if (cam.enabled != targetEnabled)
+                    {
+                        cam.enabled = targetEnabled;
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Log.LogError($"Ошибка при переключении PixelPerfectCamera: {ex}");
+            }
+        }
+
+        private void OnDestroy()
+        {
+            _harmony?.UnpatchSelf();
+        }
+    }
+
+    [HarmonyPatch(typeof(PixelCamFix), "Start")]
+    internal static class PixelCamFix_Start_Patch
+    {
+        private static void Postfix(PixelCamFix __instance)
+        {
+            if (!Plugin.DisablePixelCamera.Value || __instance == null) return;
+
+            var ppc = __instance.GetComponent<PixelPerfectCamera>();
+            if (ppc != null)
+            {
+                ppc.enabled = false;
+            }
+        }
+    }
+}
